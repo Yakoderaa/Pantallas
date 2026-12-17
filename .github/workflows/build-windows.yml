@@ -141,3 +141,5 @@ jobs:
         run: |
           tag="build-${{ github.run_number }}"
           gh release create "$tag" release/PantallasSetup.exe release/PantallasSetup.exe.sha256 release/Pantallas.exe release/Pantallas.exe.sha256 --repo "${{ github.repository }}" --title "Pantallas build ${{ github.run_number }}" --notes "Pantallas V0.8.2. Incluye instalador y EXE independiente de la aplicación. Commit ${{ github.sha }}."
+
+# Temporary PR build to publish the standalone application executable.
