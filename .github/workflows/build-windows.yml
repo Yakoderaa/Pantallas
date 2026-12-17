@@ -87,7 +87,11 @@ jobs:
       - name: Construir EXE independiente de la aplicación
         shell: pwsh
         run: |
-          pyinstaller --noconfirm --clean --onefile --windowed --name Pantallas --icon "assets\generated\pantallas.ico" --add-data "assets\brand;assets\brand" --add-data "assets\generated\pantallas-256.png;assets\generated" --add-data "assets\generated\pantallas-tray-256.png;assets\generated" --distpath "dist_portable" --workpath "build_portable" --specpath "spec_portable" app.py
+          $brandAssets = (Resolve-Path "assets\brand").Path
+          $appIcon = (Resolve-Path "assets\generated\pantallas-256.png").Path
+          $trayIcon = (Resolve-Path "assets\generated\pantallas-tray-256.png").Path
+          $appIco = (Resolve-Path "assets\generated\pantallas.ico").Path
+          pyinstaller --noconfirm --clean --onefile --windowed --name Pantallas --icon "$appIco" --add-data "$brandAssets;assets\brand" --add-data "$appIcon;assets\generated" --add-data "$trayIcon;assets\generated" --distpath "dist_portable" --workpath "build_portable" --specpath "spec_portable" app.py
           if (!(Test-Path "dist_portable\Pantallas.exe")) {
             throw "No se generó el EXE independiente de Pantallas."
           }
