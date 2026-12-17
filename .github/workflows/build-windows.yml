@@ -84,17 +84,30 @@ jobs:
             throw "Los recursos de marca no quedaron empaquetados."
           }
 
+      - name: Construir EXE independiente de la aplicación
+        shell: pwsh
+        run: |
+          pyinstaller --noconfirm --clean --onefile --windowed --name Pantallas --icon "assets\generated\pantallas.ico" --add-data "assets\brand;assets\brand" --add-data "assets\generated\pantallas-256.png;assets\generated" --add-data "assets\generated\pantallas-tray-256.png;assets\generated" --distpath "dist_portable" --workpath "build_portable" --specpath "spec_portable" app.py
+          if (!(Test-Path "dist_portable\Pantallas.exe")) {
+            throw "No se generó el EXE independiente de Pantallas."
+          }
+          if ((Get-Item "dist_portable\Pantallas.exe").Length -lt 1MB) {
+            throw "El EXE independiente parece incompleto."
+          }
+
       - name: Construir instalador
         shell: pwsh
         run: |
           & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" /DAppVersion="0.8.2.${{ github.run_number }}" installer\Pantallas.iss
 
-      - name: Generar SHA-256
+      - name: Preparar EXE de aplicación y generar SHA-256
         shell: pwsh
         run: |
-          $file = "installer_output\PantallasSetup.exe"
-          $hash = (Get-FileHash $file -Algorithm SHA256).Hash.ToLower()
-          "$hash  PantallasSetup.exe" | Set-Content -NoNewline -Encoding ascii "installer_output\PantallasSetup.exe.sha256"
+          Copy-Item "dist_portable\Pantallas.exe" "installer_output\Pantallas.exe" -Force
+          $installerHash = (Get-FileHash "installer_output\PantallasSetup.exe" -Algorithm SHA256).Hash.ToLower()
+          "$installerHash  PantallasSetup.exe" | Set-Content -NoNewline -Encoding ascii "installer_output\PantallasSetup.exe.sha256"
+          $appHash = (Get-FileHash "installer_output\Pantallas.exe" -Algorithm SHA256).Hash.ToLower()
+          "$appHash  Pantallas.exe" | Set-Content -NoNewline -Encoding ascii "installer_output\Pantallas.exe.sha256"
 
       - name: Publicar artefacto de CI
         uses: actions/upload-artifact@v4
@@ -103,6 +116,8 @@ jobs:
           path: |
             installer_output/PantallasSetup.exe
             installer_output/PantallasSetup.exe.sha256
+            installer_output/Pantallas.exe
+            installer_output/Pantallas.exe.sha256
           if-no-files-found: error
 
   release:
@@ -125,4 +140,4 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           tag="build-${{ github.run_number }}"
-          gh release create "$tag" release/PantallasSetup.exe release/PantallasSetup.exe.sha256 --repo "${{ github.repository }}" --title "Pantallas build ${{ github.run_number }}" --notes "Pantallas V0.8.2. Hotfix de arranque y smoke test real de interfaz. Commit ${{ github.sha }}."
+          gh release create "$tag" release/PantallasSetup.exe release/PantallasSetup.exe.sha256 release/Pantallas.exe release/Pantallas.exe.sha256 --repo "${{ github.repository }}" --title "Pantallas build ${{ github.run_number }}" --notes "Pantallas V0.8.2. Incluye instalador y EXE independiente de la aplicación. Commit ${{ github.sha }}."
